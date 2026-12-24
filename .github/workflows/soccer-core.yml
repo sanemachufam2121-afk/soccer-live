@@ -22,7 +22,7 @@ jobs:
           fi
           pkg="$RUNNER_TEMP/core"
           mkdir -p "$pkg/Sources/Moblin" "$pkg/Tests/MoblinTests"
-          echo "// Lets the package build before any core code exists" > "$pkg/Sources/Moblin/Empty.swift"
+          cp .github/soccer-core/LinuxShim.swift "$pkg/Sources/Moblin/"
           if [ -d Moblin/Soccer/Core ]; then
             cp -R Moblin/Soccer/Core/. "$pkg/Sources/Moblin/"
           fi

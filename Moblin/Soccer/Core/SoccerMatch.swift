@@ -86,7 +86,6 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
-    // The clock is derived from its start time, so it stays right after the app has been closed.
     private func elapsed(at date: Date) -> TimeInterval {
         guard let clockStartedAt else {
             return elapsedBeforeStart

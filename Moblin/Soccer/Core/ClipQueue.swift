@@ -1,6 +1,5 @@
 import Foundation
 
-// All times are host clock seconds.
 struct ClipSegment {
     let data: Data
     let start: Double
@@ -15,7 +14,6 @@ struct ClipJob {
     let id: UUID
     let initSegment: Data
     let segments: [ClipSegment]
-    // Relative to the start of the first segment.
     let trimStart: Double
     let trimEnd: Double
 }
@@ -73,7 +71,6 @@ struct ClipQueue {
         return outcomes
     }
 
-    // Requests without any recorded data are kept, as the next recording may contain them.
     mutating func finishRecording() -> [ClipOutcome] {
         let outcomes = resolve(requests.filter { makeJob($0) != nil })
         segments.removeAll()

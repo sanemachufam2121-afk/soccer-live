@@ -24,19 +24,13 @@ jobs:
           app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$app"
           xcodebuild -version
-      - name: Test on an iPhone simulator
+      - name: Test on Mac Catalyst
         run: |
           set -o pipefail
-          id=$(xcrun simctl list devices available | grep 'iPhone' | grep -oE '[0-9A-F-]{36}' | tail -1)
-          if [ -z "$id" ]; then
-            echo "No iPhone simulator found"
-            exit 1
-          fi
           xcodebuild test -project Moblin.xcodeproj -scheme Moblin \
             -only-testing:MoblinTests \
-            -destination "platform=iOS Simulator,id=$id" \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
             -derivedDataPath build \
-            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/tests.log" | tail -200
       - name: Keep the test log
