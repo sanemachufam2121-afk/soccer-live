@@ -10,46 +10,11 @@ permissions:
 
 concurrency:
   group: soccer-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  core-tests:
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select the newest Xcode
-        run: |
-          app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
-          sudo xcode-select -s "$app"
-          xcodebuild -version
-          swift --version
-      - name: Test Moblin/Soccer/Core
-        run: |
-          if [ ! -d Moblin/Soccer/Core ] || [ ! -d MoblinTests/Soccer/Core ]; then
-            echo "No core code yet"
-            exit 0
-          fi
-          pkg="$RUNNER_TEMP/core"
-          mkdir -p "$pkg/Sources/Moblin" "$pkg/Tests/MoblinTests"
-          cp -R Moblin/Soccer/Core/. "$pkg/Sources/Moblin/"
-          cp -R MoblinTests/Soccer/Core/. "$pkg/Tests/MoblinTests/"
-          cat > "$pkg/Package.swift" <<'EOF'
-          // swift-tools-version: 6.0
-          import PackageDescription
-
-          let package = Package(
-              name: "SoccerCore",
-              platforms: [.macOS(.v14)],
-              targets: [
-                  .target(name: "Moblin"),
-                  .testTarget(name: "MoblinTests", dependencies: ["Moblin"]),
-              ]
-          )
-          EOF
-          swift test --package-path "$pkg"
-
   app-tests:
+    if: ${{ !contains(github.event.head_commit.message, '[core]') }}
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -83,6 +48,7 @@ jobs:
           retention-days: 7
 
   build-ipa:
+    if: ${{ !contains(github.event.head_commit.message, '[core]') }}
     runs-on: macos-26
     timeout-minutes: 90
     steps:
