@@ -1078,18 +1078,18 @@ extension Model: MediaDelegate {
     }
 
     nonisolated func mediaOnRecorderInitSegment(data: Data) {
-        DispatchQueue.main.async {
-            self.replayBuffer.setInitSegment(data: data)
-        }
+        soccer.recorder.initSegment(data)
     }
 
     nonisolated func mediaOnRecorderDataSegment(segment: RecorderDataSegment) {
-        DispatchQueue.main.async {
-            self.replayBuffer.appendDataSegment(segment: segment)
-        }
+        soccer.recorder.dataSegment(ClipSegment(data: segment.data,
+                                                start: segment.hostStartTime,
+                                                duration: segment.duration))
     }
 
-    nonisolated func mediaOnRecorderFinished() {}
+    nonisolated func mediaOnRecorderFinished() {
+        soccer.recorder.finished()
+    }
 
     nonisolated func mediaOnNoTorch() {
         DispatchQueue.main.async {

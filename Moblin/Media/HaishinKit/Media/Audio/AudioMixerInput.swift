@@ -15,7 +15,7 @@ struct AudioMixerInputStatus: Equatable {
     let peak: Float
 }
 
-final class AudioMixerInput {
+final class AudioMixerInput: @unchecked Sendable {
     private let isBuiltin: Bool
     private let sampleRate: Double
     private(set) var numberOfChannels = 0

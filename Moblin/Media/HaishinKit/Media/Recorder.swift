@@ -4,6 +4,7 @@ import CoreAudio
 struct RecorderDataSegment {
     let data: Data
     let startTime: Double
+    let hostStartTime: Double
     let duration: Double
 }
 
@@ -64,6 +65,7 @@ final class Recorder: NSObject, @unchecked Sendable {
     private var videoOutputSettings: [String: Any] = [:]
     private var fileHandle: FileHandle?
     private var initSegment: Data?
+    private var hostBaseTime = 0.0
     private var outputChannelsMap: [Int: Int] = [0: 0, 1: 1]
     private var writer: AVAssetWriter?
     private var audioWriterInput: (any WriterInput)?
@@ -258,6 +260,10 @@ final class Recorder: NSObject, @unchecked Sendable {
         }
         if !basePresentationTimeStamp.isValid {
             basePresentationTimeStamp = sampleBuffer.presentationTimeStamp
+            let hostBaseTime = basePresentationTimeStamp.seconds
+            fileWriterQueue.async {
+                self.hostBaseTime = hostBaseTime
+            }
         }
         guard let sampleBuffer = sampleBuffer
             .replacePresentationTimeStamp(sampleBuffer.presentationTimeStamp - basePresentationTimeStamp)
@@ -560,6 +566,7 @@ extension Recorder: AVAssetWriterDelegate {
                         self.delegate?.recorderDataSegment(segment: RecorderDataSegment(
                             data: segmentData,
                             startTime: report.earliestPresentationTimeStamp.seconds,
+                            hostStartTime: self.hostBaseTime + report.earliestPresentationTimeStamp.seconds,
                             duration: report.duration.seconds
                         ))
                     }

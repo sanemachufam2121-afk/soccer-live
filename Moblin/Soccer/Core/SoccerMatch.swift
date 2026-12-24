@@ -82,8 +82,12 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     }
 
     func clockText(at date: Date) -> String {
-        let seconds = Int(elapsed(at: date))
+        let seconds = elapsedSeconds(at: date)
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    func elapsedSeconds(at date: Date) -> Int {
+        Int(elapsed(at: date))
     }
 
     private func elapsed(at date: Date) -> TimeInterval {

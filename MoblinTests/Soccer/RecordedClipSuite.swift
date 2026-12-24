@@ -42,7 +42,8 @@ private final class ClipTester: RecorderDelegate, @unchecked Sendable {
         for frame in 0 ..< Int(seconds * Double(framesPerSecond)) {
             let time = Double(frame) / Double(framesPerSecond)
             while Double(audioFrame) / 48000 <= time {
-                recorder.appendAudio(createAudio(), CMTime(seconds: hostStart + Double(audioFrame) / 48000))
+                let audioTime = hostStart + Double(audioFrame) / 48000
+                recorder.appendAudio(createAudio(), CMTime(seconds: audioTime))
                 audioFrame += 1024
             }
             recorder.appendVideo(createVideo(CMTime(seconds: hostStart + time)))

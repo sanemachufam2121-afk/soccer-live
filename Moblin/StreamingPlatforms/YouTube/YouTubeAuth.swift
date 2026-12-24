@@ -2,9 +2,9 @@ import AppAuthCore
 import Foundation
 
 let youTubeIssuer = URL(string: "https://accounts.google.com")!
-let youTubeClientId = "863735387781-fsq255rst10hksrga8hr23dtlmlth7ti.apps.googleusercontent.com"
-let youTubeRedirectUri =
-    URL(string: "com.googleusercontent.apps.863735387781-fsq255rst10hksrga8hr23dtlmlth7ti:/")!
+let youTubeClientNumber = ""
+let youTubeClientId = "\(youTubeClientNumber).apps.googleusercontent.com"
+let youTubeRedirectUri = URL(string: "com.googleusercontent.apps.\(youTubeClientNumber):/")!
 let youTubeScopes = [
     "https://www.googleapis.com/auth/youtube",
 ]

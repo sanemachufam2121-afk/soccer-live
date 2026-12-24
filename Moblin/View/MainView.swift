@@ -523,6 +523,7 @@ struct MainView: View {
     @ObservedObject var toast: Toast
     @ObservedObject var orientation: Orientation
     @ObservedObject var quickButtons: SettingsQuickButtons
+    @ObservedObject var soccer: Soccer
     @State private var pinchStartAmount: CGFloat?
 
     init(webBrowserController: WebBrowserController,
@@ -530,7 +531,8 @@ struct MainView: View {
          createStreamWizard: CreateStreamWizard,
          toast: Toast,
          orientation: Orientation,
-         quickButtons: SettingsQuickButtons)
+         quickButtons: SettingsQuickButtons,
+         soccer: Soccer)
     {
         self.webBrowserController = webBrowserController
         self.streamView = streamView
@@ -538,6 +540,7 @@ struct MainView: View {
         self.toast = toast
         self.orientation = orientation
         self.quickButtons = quickButtons
+        self.soccer = soccer
         UITextField.appearance().clearButtonMode = .always
         UITextField.appearance(whenContainedInInstancesOf: [UIDatePicker.self]).clearButtonMode = .never
     }
@@ -594,13 +597,15 @@ struct MainView: View {
     private func streamArea() -> some View {
         ZStack {
             streamViewWithWidgets()
-            GeometryReader { metrics in
-                StreamOverlayView(streamOverlay: model.streamOverlay,
-                                  chatSettings: model.database.chat,
-                                  orientation: orientation,
-                                  width: metrics.size.width)
-                    .padding(.bottom, orientation.isPortrait ? 5 : 0)
-                    .opacity(model.showLocalOverlays ? 1 : 0)
+            if soccer.showsMoblin {
+                GeometryReader { metrics in
+                    StreamOverlayView(streamOverlay: model.streamOverlay,
+                                      chatSettings: model.database.chat,
+                                      orientation: orientation,
+                                      width: metrics.size.width)
+                        .padding(.bottom, orientation.isPortrait ? 5 : 0)
+                        .opacity(model.showLocalOverlays ? 1 : 0)
+                }
             }
             if model.showDrawOnStream, model.stream.portrait || !orientation.isPortrait {
                 DrawOnStreamView(model: model)
@@ -681,10 +686,12 @@ struct MainView: View {
             AnyLayout(HStackLayout(spacing: 0))
         return layout {
             streamAndPanel()
-            if orientation.isPortrait {
-                ControlBarPortraitView(model: model, quickButtons: quickButtons)
-            } else {
-                ControlBarLandscapeView(model: model, quickButtons: quickButtons)
+            if soccer.showsMoblin {
+                if orientation.isPortrait {
+                    ControlBarPortraitView(model: model, quickButtons: quickButtons)
+                } else {
+                    ControlBarLandscapeView(model: model, quickButtons: quickButtons)
+                }
             }
         }
     }
@@ -736,6 +743,7 @@ struct MainView: View {
                 }
                 SnapshotCountdownView(snapshot: model.snapshot)
                 InstantReplayCountdownView(replay: model.replay)
+                SoccerRootView(model: model, soccer: soccer, session: soccer.session)
             }
             .onAppear {
                 model.setup()

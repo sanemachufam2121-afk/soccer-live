@@ -1,0 +1,180 @@
+import SwiftUI
+
+struct SoccerControlsView: View {
+    @ObservedObject var model: Model
+    @ObservedObject var soccer: Soccer
+    @ObservedObject var session: SoccerSession
+    @ObservedObject var bitrate: Bitrate
+    @State private var showsClips = false
+    @State private var confirmsEnd = false
+    @State private var confirmsSecondHalf = false
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            status()
+            Spacer()
+            HStack(spacing: 8) {
+                mainButton("⚽ 自チーム得点", .blue) {
+                    session.goal(.home)
+                }
+                mainButton("⚽ 相手得点", .red) {
+                    session.goal(.away)
+                }
+                mainButton("★ ナイスプレー", .orange) {
+                    session.nicePlay()
+                }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    matchButtons()
+                    cameraButtons()
+                }
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        matchButtons()
+                    }
+                    HStack(spacing: 8) {
+                        cameraButtons()
+                    }
+                }
+            }
+        }
+        .padding(8)
+        .sheet(isPresented: $showsClips) {
+            ClipListView(model: model, soccer: soccer, clips: soccer.clips)
+        }
+        .confirmationDialog("後半にしますか？時計は後半の開始時刻で止まります",
+                            isPresented: $confirmsSecondHalf,
+                            titleVisibility: .visible)
+        {
+            Button("後半にする") {
+                session.beginSecondHalf()
+            }
+        }
+        .confirmationDialog("試合を終わりますか？配信と録画も止まります",
+                            isPresented: $confirmsEnd,
+                            titleVisibility: .visible)
+        {
+            Button("試合を終わる", role: .destructive) {
+                model.endSoccerMatch()
+            }
+        }
+    }
+
+    private func status() -> some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: 8) {
+                if model.isLive {
+                    label(soccer.isStreamConnected ? "● LIVE" : "つなぎ直しています", .red)
+                    if soccer.isStreamConnected {
+                        label("電波 \(signalText)", signalText == "強" ? .black : .orange)
+                    }
+                }
+                if model.isRecording {
+                    label("録画中", .red)
+                }
+                if session.pendingCount > 0 {
+                    label("予約 \(session.pendingCount)", .black)
+                }
+                if session.savedNoticeUntil != nil {
+                    label("✓保存", .green)
+                }
+            }
+            if let message = session.failureMessage {
+                label(message, .red)
+            }
+            ForEach(soccer.warnings, id: \.self) {
+                label($0, .orange)
+            }
+        }
+    }
+
+    private var signalText: String {
+        if bitrate.statusIconColor == .red {
+            "弱"
+        } else if bitrate.statusIconColor == .orange {
+            "中"
+        } else {
+            "強"
+        }
+    }
+
+    @ViewBuilder
+    private func matchButtons() -> some View {
+        smallButton("↩ 取り消し") {
+            session.undo()
+        }
+        smallButton(session.match?.isClockRunning == true ? "時計 停止" : "時計 開始") {
+            session.toggleClock()
+        }
+        if session.match?.period == .first {
+            smallButton("後半へ") {
+                confirmsSecondHalf = true
+            }
+        }
+        smallButton("試合終了") {
+            confirmsEnd = true
+        }
+    }
+
+    @ViewBuilder
+    private func cameraButtons() -> some View {
+        smallButton(model.isRecording ? "録画 停止" : "録画 開始", model.isRecording ? .red : .black) {
+            model.toggleRecording()
+        }
+        if soccer.canGoLive {
+            smallButton(model.isLive ? "配信 停止" : "配信 開始", model.isLive ? .red : .black) {
+                model.toggleSoccerStream()
+            }
+        }
+        smallButton("名場面") {
+            showsClips = true
+        }
+    }
+
+    private func label(_ text: String, _ color: Color) -> some View {
+        Text(text)
+            .font(.callout.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(color.opacity(0.75))
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    private func mainButton(_ title: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            action()
+        } label: {
+            Text(title)
+                .font(.title3.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .background(color.opacity(0.8))
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func smallButton(_ title: String,
+                             _ color: Color = .black,
+                             action: @escaping () -> Void) -> some View
+    {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
+            Text(title)
+                .font(.callout.bold())
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .background(color.opacity(0.65))
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+    }
+}

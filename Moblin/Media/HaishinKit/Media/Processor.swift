@@ -451,6 +451,7 @@ extension Processor: VideoEncoderDelegate {
                                         _ sampleBuffer: CMSampleBuffer,
                                         _ decodeTimeStampOffset: CMTime)
     {
+        streamFrameCounter.increment()
         for stream in streams {
             stream.delegate?.videoEncoderOutputSampleBuffer(encoder, sampleBuffer, decodeTimeStampOffset)
         }

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: soccer-${{ contains(github.event.head_commit.message, '[core]') && github.sha || github.ref }}
+  group: soccer-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

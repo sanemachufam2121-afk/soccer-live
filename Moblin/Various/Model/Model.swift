@@ -538,6 +538,7 @@ final class Model: NSObject, ObservableObject {
     var wiFiAwareSenderTask: Task<Void, any Error>?
     var wiFiAwareReceiverTask: Task<Void, any Error>?
     let youTube = YouTube()
+    let soccer = Soccer()
     let webBrowserState = WebBrowserState()
     let cameraLevel = CameraLevel()
     let orientation = Orientation()
@@ -1327,6 +1328,7 @@ final class Model: NSObject, ObservableObject {
         updateLutsButtonState()
         updateAutoSceneSwitcherButtonState()
         reloadNtpClient()
+        setupSoccer()
         moblinkRelayLoadRelayId()
         reloadMoblinkRelay()
         reloadMoblinkStreamer()
@@ -1944,6 +1946,7 @@ final class Model: NSObject, ObservableObject {
         updateTextEffects(now: now, timestamp: monotonicNow)
         updateMapEffects()
         updateScoreboardEffects()
+        soccerTick(now: now)
         updatePoll()
         updateObsSceneSwitcher(now: monotonicNow)
         weatherManager.setLocation(location: latestKnownLocation)
@@ -2454,7 +2457,8 @@ final class Model: NSObject, ObservableObject {
     }
 
     func updateScreenAutoOff() {
-        UIApplication.shared.isIdleTimerDisabled = (showingRemoteControl || isLive || isChatPhone())
+        UIApplication.shared.isIdleTimerDisabled = (showingRemoteControl || isLive || isChatPhone()
+            || isRecording || soccer.session.match != nil)
     }
 
     func reloadConnections() {

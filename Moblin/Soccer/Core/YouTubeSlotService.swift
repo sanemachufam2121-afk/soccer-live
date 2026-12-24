@@ -4,6 +4,7 @@ struct YouTubeSlot: Codable, Equatable {
     let broadcastId: String
     let server: String
     let key: String
+    var wasUsed = false
 }
 
 struct YouTubeStreamTarget {
@@ -66,7 +67,13 @@ struct YouTubeSlotService {
     }
 
     func finish(_ slot: YouTubeSlot) async throws {
-        try await call { try await api.complete(broadcastId: slot.broadcastId) }
+        try await call {
+            if slot.wasUsed {
+                try await api.complete(broadcastId: slot.broadcastId)
+            } else {
+                try await api.delete(broadcastId: slot.broadcastId)
+            }
+        }
     }
 
     private func call<T>(_ request: () async throws -> T) async throws -> T {
