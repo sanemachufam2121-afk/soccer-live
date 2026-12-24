@@ -6,10 +6,14 @@ struct RecorderWatchSuite {
         (0 ..< seconds).count { _ in watch.addSecond(segments: 0, isRunning: isRunning) }
     }
 
+    private func write(_ watch: inout RecorderWatch, seconds: Int = 1) -> Int {
+        (0 ..< seconds).count { _ in watch.addSecond(segments: 1, isRunning: true) }
+    }
+
     @Test
     func pausesBetweenSegmentsAreNormal() {
         var watch = RecorderWatch()
-        #expect(!watch.addSecond(segments: 1, isRunning: true))
+        #expect(write(&watch) == 0)
         #expect(quiet(&watch, seconds: 9) == 0)
         #expect(!watch.isStalled)
         #expect(watch.isReliable)
@@ -18,7 +22,7 @@ struct RecorderWatchSuite {
     @Test
     func stalledRecorderIsRestartedOnce() {
         var watch = RecorderWatch()
-        _ = watch.addSecond(segments: 1, isRunning: true)
+        _ = write(&watch)
         #expect(quiet(&watch, seconds: 60) == 1)
         #expect(watch.isStalled)
         #expect(!watch.isReliable)
@@ -34,14 +38,12 @@ struct RecorderWatchSuite {
     @Test
     func recordingIsReliableAgainThirtySecondsAfterRecovery() {
         var watch = RecorderWatch()
-        _ = watch.addSecond(segments: 1, isRunning: true)
+        _ = write(&watch)
         _ = quiet(&watch, seconds: 10)
-        for _ in 0 ..< 29 {
-            _ = watch.addSecond(segments: 1, isRunning: true)
-        }
+        _ = write(&watch, seconds: 29)
         #expect(!watch.isStalled)
         #expect(!watch.isReliable)
-        _ = watch.addSecond(segments: 1, isRunning: true)
+        _ = write(&watch)
         #expect(watch.isReliable)
     }
 
