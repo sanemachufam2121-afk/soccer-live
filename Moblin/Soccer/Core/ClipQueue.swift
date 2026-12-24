@@ -68,25 +68,24 @@ struct ClipQueue {
 
     mutating func append(_ segment: ClipSegment) -> [ClipOutcome] {
         segments.append(segment)
-        let outcomes = resolve { $0.end <= segment.end }
+        let outcomes = resolve(requests.filter { $0.end <= segment.end })
         segments.removeAll { $0.end <= segment.end - Self.retention }
         return outcomes
     }
 
     // Requests without any recorded data are kept, as the next recording may contain them.
     mutating func finishRecording() -> [ClipOutcome] {
-        let outcomes = resolve { makeJob($0) != nil }
+        let outcomes = resolve(requests.filter { makeJob($0) != nil })
         segments.removeAll()
         initSegment = nil
         return outcomes
     }
 
     mutating func expire(now: Double) -> [ClipOutcome] {
-        resolve { now >= $0.end + Self.timeout }
+        resolve(requests.filter { now >= $0.end + Self.timeout })
     }
 
-    private mutating func resolve(_ isDone: (Request) -> Bool) -> [ClipOutcome] {
-        let done = requests.filter(isDone)
+    private mutating func resolve(_ done: [Request]) -> [ClipOutcome] {
         requests.removeAll { request in done.contains { $0.id == request.id } }
         return done.map { request in
             if let job = makeJob(request) {
