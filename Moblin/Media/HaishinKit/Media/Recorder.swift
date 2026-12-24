@@ -117,6 +117,12 @@ final class Recorder: NSObject, @unchecked Sendable {
     }
 
     func setUrl(url: URL?) {
+        queue.async {
+            self.setUrlInternal(url: url)
+        }
+    }
+
+    private func setUrlInternal(url: URL?) {
         fileWriterQueue.async {
             if let url {
                 try? Data().write(to: url)
@@ -497,7 +503,7 @@ final class Recorder: NSObject, @unchecked Sendable {
         writer?.preferredOutputSegmentInterval = CMTime(seconds: 2)
         writer?.delegate = self
         writer?.initialSegmentStartTime = .zero
-        setUrl(url: url)
+        setUrlInternal(url: url)
     }
 
     private func stopRunningInternal() {
