@@ -27,7 +27,10 @@ private struct DisplayPickerView: View {
     }
 
     var body: some View {
-        Picker("Display", selection: Binding(get: { screenCapture.displayUuid }, set: setDisplayUuid)) {
+        Picker(
+            "Display",
+            selection: Binding(get: { screenCapture.displayUuid }, set: { setDisplayUuid(displayUuid: $0) })
+        ) {
             Text("-- None --")
                 .tag("")
             ForEach(uuids(), id: \.self) {
@@ -65,7 +68,7 @@ private struct ApplicationPickerView: View {
     var body: some View {
         Picker(
             "Application",
-            selection: Binding(get: { screenCapture.bundleIdentifier }, set: setBundleIdentifier)
+            selection: Binding(get: { screenCapture.bundleIdentifier }, set: { setBundleIdentifier(bundleIdentifier: $0) })
         ) {
             Text("-- None --")
                 .tag("")
@@ -107,7 +110,7 @@ private struct WindowPickerView: View {
     }
 
     var body: some View {
-        Picker("Window", selection: Binding(get: { screenCapture.windowId }, set: setWindowId)) {
+        Picker("Window", selection: Binding(get: { screenCapture.windowId }, set: { setWindowId(windowId: $0) })) {
             Text("-- None --")
                 .tag(UInt32(0))
             ForEach(items(), id: \.id) {
@@ -144,7 +147,7 @@ struct ScreenCaptureTargetView: View {
 
     var body: some View {
         Section {
-            Picker("Type", selection: Binding(get: { screenCapture.type }, set: setType)) {
+            Picker("Type", selection: Binding(get: { screenCapture.type }, set: { setType(type: $0) })) {
                 ForEach(SettingsScreenCaptureType.allCases, id: \.self) {
                     Text($0.toString())
                 }
@@ -166,7 +169,10 @@ struct ScreenCaptureTargetView: View {
                                  screenCapture: screenCapture,
                                  windows: content.windows)
             }
-            Toggle("Show cursor", isOn: Binding(get: { screenCapture.showCursor }, set: setShowCursor))
+            Toggle(
+                "Show cursor",
+                isOn: Binding(get: { screenCapture.showCursor }, set: { setShowCursor(showCursor: $0) })
+            )
         } footer: {
             if screenCapture.type == .window {
                 Text("""
