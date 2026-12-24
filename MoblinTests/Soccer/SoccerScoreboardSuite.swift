@@ -55,12 +55,23 @@ struct SoccerScoreboardSuite {
     @Test
     func matchStreamUsesTheAgreedQuality() {
         let stream = SettingsStream(name: "Soccer")
-        #expect(applySoccerQuality(to: stream))
+        #expect(applySoccerQuality(.uhd60, to: stream))
         #expect(stream.resolution == .r1920x1080 && stream.fps == 60 && stream.codec == .h264avc)
         #expect(stream.rtmp.adaptiveBitrateEnabled)
         #expect(stream.recording.overrideStream && stream.recording.resolution == .r3840x2160)
         #expect(stream.recording.videoCodec == .h265hevc && stream.recording.videoBitrate == 50_000_000)
         #expect(stream.replay.enabled)
-        #expect(!applySoccerQuality(to: stream))
+        #expect(!applySoccerQuality(.uhd60, to: stream))
+    }
+
+    @Test
+    func lowerQualityChangesOnlyResolutionFpsAndBitrate() {
+        let stream = SettingsStream(name: "Soccer")
+        _ = applySoccerQuality(.uhd60, to: stream)
+        #expect(applySoccerQuality(.hd30, to: stream))
+        #expect(stream.resolution == .r1920x1080 && stream.fps == 30)
+        #expect(stream.recording.resolution == .r1920x1080 && stream.recording.fps == 30)
+        #expect(stream.recording.videoBitrate == 12_000_000)
+        #expect(stream.replay.enabled)
     }
 }

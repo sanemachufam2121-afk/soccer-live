@@ -8,6 +8,9 @@ struct SoccerControlsView: View {
     @State private var showsClips = false
     @State private var confirmsEnd = false
     @State private var confirmsSecondHalf = false
+    @State private var confirmsLowerQuality = false
+    @State private var confirmsStopRecording = false
+    @State private var confirmsStopStream = false
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -51,6 +54,24 @@ struct SoccerControlsView: View {
                 session.beginSecondHalf()
             }
         }
+        .confirmationDialog("画質を\(soccer.quality.lower?.label ?? "")に下げますか？録画と配信が数秒だけ途切れます",
+                            isPresented: $confirmsLowerQuality,
+                            titleVisibility: .visible)
+        {
+            Button("画質を下げる") {
+                model.lowerSoccerQuality()
+            }
+        }
+        .confirmationDialog("録画を止めますか？", isPresented: $confirmsStopRecording, titleVisibility: .visible) {
+            Button("録画を止める", role: .destructive) {
+                model.stopRecording()
+            }
+        }
+        .confirmationDialog("配信を止めますか？", isPresented: $confirmsStopStream, titleVisibility: .visible) {
+            Button("配信を止める", role: .destructive) {
+                _ = model.stopStream()
+            }
+        }
         .confirmationDialog("試合を終わりますか？配信と録画も止まります",
                             isPresented: $confirmsEnd,
                             titleVisibility: .visible)
@@ -86,6 +107,11 @@ struct SoccerControlsView: View {
             ForEach(soccer.warnings, id: \.self) {
                 label($0, .orange)
             }
+            if soccer.warnings.contains(soccerHeatWarning), soccer.quality.lower != nil {
+                smallButton("画質を下げる", .orange) {
+                    confirmsLowerQuality = true
+                }
+            }
         }
     }
 
@@ -120,11 +146,19 @@ struct SoccerControlsView: View {
     @ViewBuilder
     private func cameraButtons() -> some View {
         smallButton(model.isRecording ? "録画 停止" : "録画 開始", model.isRecording ? .red : .black) {
-            model.toggleRecording()
+            if model.isRecording {
+                confirmsStopRecording = true
+            } else {
+                model.startRecording()
+            }
         }
         if soccer.canGoLive {
             smallButton(model.isLive ? "配信 停止" : "配信 開始", model.isLive ? .red : .black) {
-                model.toggleSoccerStream()
+                if model.isLive {
+                    confirmsStopStream = true
+                } else {
+                    model.startSoccerStream()
+                }
             }
         }
         smallButton("名場面") {

@@ -12,10 +12,8 @@ final class MoblinYouTubeSlotApi: YouTubeSlotApi {
 
     func firstStream() async throws -> YouTubeStreamTarget? {
         let api = try await getApi()
-        let response = await withCheckedContinuation { continuation in
-            api.listLiveStreams {
-                continuation.resume(returning: $0)
-            }
+        let response = await receive {
+            api.listLiveStreams(onCompleted: $0)
         }
         return try unwrap(response).items.first.map {
             YouTubeStreamTarget(id: $0.id,
@@ -26,13 +24,11 @@ final class MoblinYouTubeSlotApi: YouTubeSlotApi {
 
     func insert(title: String, unlisted: Bool, autoStop: Bool) async throws -> YouTubeBroadcast {
         let api = try await getApi()
-        let response = await withCheckedContinuation { continuation in
+        let response = await receive {
             api.insertLiveBroadcast(title: title,
                                     visibility: unlisted ? .unlisted : .private,
-                                    autoStop: autoStop)
-            {
-                continuation.resume(returning: $0)
-            }
+                                    autoStop: autoStop,
+                                    onCompleted: $0)
         }
         let broadcast = try unwrap(response)
         return YouTubeBroadcast(id: broadcast.id, isUnlisted: broadcast.status.visibility() == .unlisted)
@@ -49,10 +45,8 @@ final class MoblinYouTubeSlotApi: YouTubeSlotApi {
 
     func delete(broadcastId: String) async throws {
         let api = try await getApi()
-        let response = await withCheckedContinuation { continuation in
-            api.deleteLiveBroadcast(id: broadcastId) {
-                continuation.resume(returning: $0)
-            }
+        let response = await receive {
+            api.deleteLiveBroadcast(id: broadcastId, onCompleted: $0)
         }
         try unwrap(response)
     }
@@ -76,6 +70,17 @@ final class MoblinYouTubeSlotApi: YouTubeSlotApi {
             throw stream.isYouTubeAuthorized() ? YouTubeSlotError.network : YouTubeSlotError.notLoggedIn
         }
         return api
+    }
+
+    private func receive<T>(_ request: (@escaping (NetworkResponse<T>) -> Void) -> Void) async
+        -> NetworkResponse<T>
+    {
+        await withCheckedContinuation { continuation in
+            request {
+                nonisolated(unsafe) let response = $0
+                continuation.resume(returning: response)
+            }
+        }
     }
 
     private func unwrap<T>(_ response: NetworkResponse<T>) throws -> T {

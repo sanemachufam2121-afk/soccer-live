@@ -71,6 +71,11 @@ struct MatchSetupView: View {
                     Text("\($0)分ハーフ")
                 }
             }
+            Picker("録画の画質", selection: $soccer.quality) {
+                ForEach(SoccerQuality.allCases, id: \.self) {
+                    Text($0.label)
+                }
+            }
         }
     }
 
@@ -112,6 +117,11 @@ struct MatchSetupView: View {
                 Button("この枠を取り消す", role: .destructive) {
                     model.finishYouTubeSlot()
                 }
+                if soccer.youTubeMessage != nil {
+                    Button("YouTubeアプリで消した") {
+                        model.forgetYouTubeSlot()
+                    }
+                }
             }
         } else {
             Button("配信枠を作る") {
@@ -134,8 +144,10 @@ struct MatchSetupView: View {
     @ViewBuilder
     private func storage() -> some View {
         if let freeBytes = soccer.freeBytes {
-            let hours = String(format: "%.1f", recordableHours(freeBytes: freeBytes))
-            let isEnough = storageStatus(freeBytes: freeBytes, matchMinutes: halfMinutes * 2) == .ok
+            let hours = String(format: "%.1f", recordableHours(freeBytes: freeBytes, quality: soccer.quality))
+            let isEnough = storageStatus(freeBytes: freeBytes,
+                                         matchMinutes: halfMinutes * 2,
+                                         quality: soccer.quality) == .ok
             Text("空き容量 \(freeBytes / 1_000_000_000)GB（約\(hours)時間分）\(isEnough ? "" : " 1試合分に足りません")")
                 .foregroundStyle(isEnough ? Color.secondary : Color.red)
         }

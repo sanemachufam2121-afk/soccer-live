@@ -22,7 +22,7 @@ private final class ClipTester: RecorderDelegate, @unchecked Sendable {
         }
     }
 
-    func record(seconds: Double) {
+    func record(seconds: Double, urlSetAfterStart url: URL? = nil) {
         let recorder = Recorder()
         recorder.delegate = self
         recorder.startRunning(url: nil,
@@ -37,6 +37,9 @@ private final class ClipTester: RecorderDelegate, @unchecked Sendable {
                                   AVVideoWidthKey: 0,
                                   AVVideoHeightKey: 0,
                               ])
+        if let url {
+            recorder.setUrl(url: url)
+        }
         processorPipelineQueue.sync {}
         var audioFrame = 0
         for frame in 0 ..< Int(seconds * Double(framesPerSecond)) {
@@ -139,5 +142,17 @@ struct RecordedClipSuite {
         #expect(format.mediaSubType == .h264)
         let image = try await AVAssetImageGenerator(asset: asset).image(at: CMTime(seconds: 7)).image
         #expect(image.width == 320)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func recordingStartedRightAfterReplayIsWritten() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let recording = directory.appendingPathComponent("recording.mp4")
+        ClipTester(directory: directory) { _, _ in }.record(seconds: 6, urlSetAfterStart: recording)
+        #expect(try Data(contentsOf: recording).count > 0)
     }
 }

@@ -1,6 +1,7 @@
 import Foundation
 
 private let soccerScoreboardName = "サッカー得点板"
+let soccerHeatWarning = "iPhoneが熱くなっています。日陰に移すか、画質を下げてください"
 
 @MainActor
 func ensureSoccerScoreboard(database: Database, scene: SettingsScene) -> SettingsWidget {
@@ -38,7 +39,7 @@ func copySoccerMatch(_ match: SoccerMatch, to generic: SettingsWidgetGenericScor
 }
 
 @MainActor
-func applySoccerQuality(to stream: SettingsStream) -> Bool {
+func applySoccerQuality(_ quality: SoccerQuality, to stream: SettingsStream) -> Bool {
     var changed = false
     func set<T: Equatable>(_ path: ReferenceWritableKeyPath<SettingsStream, T>, _ value: T) {
         if stream[keyPath: path] != value {
@@ -47,17 +48,17 @@ func applySoccerQuality(to stream: SettingsStream) -> Bool {
         }
     }
     set(\.resolution, .r1920x1080)
-    set(\.fps, 60)
+    set(\.fps, quality.fps)
     set(\.codec, .h264avc)
     set(\.h264Profile, .high)
     set(\.bitrate, 6_000_000)
     set(\.portrait, false)
     set(\.rtmp.adaptiveBitrateEnabled, true)
     set(\.recording.overrideStream, true)
-    set(\.recording.resolution, .r3840x2160)
-    set(\.recording.fps, 60)
+    set(\.recording.resolution, quality == .hd30 ? .r1920x1080 : .r3840x2160)
+    set(\.recording.fps, quality.fps)
     set(\.recording.videoCodec, .h265hevc)
-    set(\.recording.videoBitrate, 50_000_000)
+    set(\.recording.videoBitrate, quality.recordingBitrate)
     set(\.recording.maxKeyFrameInterval, 2)
     set(\.replay.enabled, true)
     return changed
@@ -74,13 +75,13 @@ extension Model {
     func startSoccerMatch(homeName: String, awayName: String, halfMinutes: Int) {
         prepareSoccerCamera()
         soccer.session.start(homeName: homeName, awayName: awayName, halfMinutes: halfMinutes)
-        updateScreenAutoOff()
+        soccerMatchChanged()
     }
 
     func resumeSoccerMatch(_ match: SoccerMatch) {
         prepareSoccerCamera()
         soccer.session.resume(match)
-        updateScreenAutoOff()
+        soccerMatchChanged()
     }
 
     func endSoccerMatch() {
@@ -89,24 +90,38 @@ extension Model {
         }
         stopRecording()
         soccer.session.endMatch()
-        updateScreenAutoOff()
+        soccerMatchChanged()
         storeSettings()
         if soccer.slot != nil {
             finishYouTubeSlot()
         }
     }
 
-    func toggleSoccerStream() {
-        guard !isLive else {
-            _ = stopStream()
+    func startSoccerStream() {
+        guard soccer.canGoLive else {
             return
         }
-        guard soccer.canGoLive, var slot = soccer.slot else {
-            return
-        }
-        slot.wasUsed = true
-        soccer.setSlot(slot)
         startStream()
+    }
+
+    func lowerSoccerQuality() {
+        guard let quality = soccer.quality.lower else {
+            return
+        }
+        let wasLive = isLive
+        let wasRecording = isRecording
+        if wasLive {
+            _ = stopStream()
+        }
+        stopRecording()
+        soccer.quality = quality
+        prepareSoccerStream()
+        if wasRecording {
+            startRecording()
+        }
+        if wasLive {
+            startStream()
+        }
     }
 
     func syncSoccerScoreboard(match: SoccerMatch, now: Date) {
@@ -123,7 +138,8 @@ extension Model {
 
     func soccerTick(now: Date) {
         let session = soccer.session
-        session.isRecordingWholeMatch = isRecording
+        watchSoccerRecorder()
+        session.isRecordingWholeMatch = isRecording && soccer.recorderWatch.isReliable
         session.tick()
         soccer.recorder.tick(now: currentPresentationTimeStamp().seconds)
         if let match = session.match, match.isClockRunning {
@@ -132,6 +148,12 @@ extension Model {
         let isStreamConnected = streamState == .connected
         if soccer.isStreamConnected != isStreamConnected {
             soccer.isStreamConnected = isStreamConnected
+        }
+        if isStreamConnected, var slot = soccer.slot, !slot.wasUsed,
+           stream.url == makeStreamUrl(server: slot.server, key: slot.key)
+        {
+            slot.wasUsed = true
+            soccer.setSlot(slot)
         }
         let frames = streamFrameCounter.take()
         if isStreamConnected, frames > 0 {
@@ -180,6 +202,26 @@ extension Model {
         }
     }
 
+    private func soccerMatchChanged() {
+        updateScreenAutoOff()
+        setAllowHapticsAndSystemSoundsDuringRecording()
+    }
+
+    private func watchSoccerRecorder() {
+        guard soccer.recorderWatch.addSecond(segments: recorderSegmentCounter.take(),
+                                             isRunning: isRecorderRecording)
+        else {
+            return
+        }
+        logger.info("soccer: Restarting the recorder as it has stopped writing")
+        stopRecorderIfNeeded(forceStop: true)
+        if isRecording {
+            _ = resumeRecording()
+        } else {
+            startRecorderIfNeeded()
+        }
+    }
+
     private func prepareSoccerCamera() {
         prepareSoccerStream()
         guard let scene = getSelectedScene() else {
@@ -201,7 +243,7 @@ extension Model {
             setCurrentStream(stream: stream)
             needsReload = true
         }
-        if applySoccerQuality(to: stream) {
+        if applySoccerQuality(soccer.quality, to: stream) {
             needsReload = true
         }
         if let slot = soccer.slot,
@@ -229,7 +271,8 @@ extension Model {
                 return
             }
             soccer.freeBytes = freeBytes
-            if storageStatus(freeBytes: freeBytes, matchMinutes: 0) == .stopRecording {
+            let status = storageStatus(freeBytes: freeBytes, matchMinutes: 0, quality: soccer.quality)
+            if status == .stopRecording {
                 if isRecording {
                     stopRecording()
                     soccer.isStoppedByStorage = true
@@ -242,11 +285,20 @@ extension Model {
 
     private func updateSoccerWarnings() {
         var warnings: [String] = []
+        if soccer.session.match != nil, !isLive, soccer.canGoLive, soccer.slot?.wasUsed == true {
+            warnings.append("配信が止まっています")
+        }
+        if soccer.session.match != nil, !isRecording, !soccer.isStoppedByStorage {
+            warnings.append("録画していません")
+        }
+        if soccer.recorderWatch.isStalled, isRecording {
+            warnings.append("録画が進んでいません。録画を止めて、もう一度始めてください")
+        }
         if soccer.isStoppedByStorage {
             warnings.append("空き容量が少ないため録画を止めました。配信と名場面の保存は続きます")
         }
         if statusOther.thermalState == .serious || statusOther.thermalState == .critical {
-            warnings.append("iPhoneが熱くなっています。日陰に移すか、画質を下げてください")
+            warnings.append(soccerHeatWarning)
         }
         if soccer.warnings != warnings {
             soccer.warnings = warnings

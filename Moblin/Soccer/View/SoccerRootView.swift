@@ -10,6 +10,7 @@ struct SoccerRootView: View {
             VStack {
                 Button {
                     soccer.showsMoblin = false
+                    model.toggleShowingPanel(type: nil, panel: .none)
                 } label: {
                     Text("サッカーの画面に戻る")
                         .padding(10)

@@ -1,6 +1,7 @@
 import Foundation
 
 let streamFrameCounter = FrameCounter()
+let recorderSegmentCounter = FrameCounter()
 
 final class FrameCounter: @unchecked Sendable {
     private let lock = NSLock()
@@ -22,6 +23,8 @@ final class FrameCounter: @unchecked Sendable {
     }
 }
 
+private let qualityKey = "soccerQuality"
+
 @MainActor
 private final class ClipResultRelay {
     weak var session: SoccerSession?
@@ -34,6 +37,7 @@ final class Soccer: ObservableObject {
     let matches: MatchStore
     let session: SoccerSession
     var meter = FrameMeter()
+    var recorderWatch = RecorderWatch()
     var isStoppedByStorage = false
     var latestStorageCheck: ContinuousClock.Instant?
     @Published var showsMoblin = false
@@ -43,6 +47,12 @@ final class Soccer: ObservableObject {
     @Published var warnings: [String] = []
     @Published var freeBytes: Int64?
     @Published var isStreamConnected = false
+    @Published var quality: SoccerQuality {
+        didSet {
+            UserDefaults.standard.set(quality.rawValue, forKey: qualityKey)
+        }
+    }
+
     @Published private(set) var slot: YouTubeSlot?
 
     init() {
@@ -60,6 +70,7 @@ final class Soccer: ObservableObject {
                                 recorder: recorder,
                                 hostTime: { currentPresentationTimeStamp().seconds },
                                 date: { Date() })
+        quality = UserDefaults.standard.string(forKey: qualityKey).flatMap(SoccerQuality.init) ?? .uhd60
         slot = matches.slot
         destination = matches.slot == nil ? .recordOnly : .youTube
         relay.session = session

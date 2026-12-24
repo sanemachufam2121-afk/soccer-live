@@ -1082,6 +1082,7 @@ extension Model: MediaDelegate {
     }
 
     nonisolated func mediaOnRecorderDataSegment(segment: RecorderDataSegment) {
+        recorderSegmentCounter.increment()
         soccer.recorder.dataSegment(ClipSegment(data: segment.data,
                                                 start: segment.hostStartTime,
                                                 duration: segment.duration))

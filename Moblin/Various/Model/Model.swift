@@ -1152,7 +1152,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func setAllowHapticsAndSystemSoundsDuringRecording() {
-        let allow = database.vibrate || haptics.isActive
+        let allow = database.vibrate || haptics.isActive || soccer.session.match != nil
         try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(allow)
     }
 
@@ -1713,6 +1713,10 @@ final class Model: NSObject, ObservableObject {
             autoStartCatPrinters()
             autoStartWorkoutDevices()
             autoStartBlackSharkCoolerDevices()
+            let resumesSoccerStream = showBackgroundStreamingDisabledToast && soccer.session.match != nil
+            if resumesSoccerStream {
+                showBackgroundStreamingDisabledToast = false
+            }
             if showBackgroundStreamingDisabledToast {
                 makeStreamEndedToast(subTitle: String(
                     localized: "Tap here to enable background streaming."
@@ -1726,6 +1730,9 @@ final class Model: NSObject, ObservableObject {
             reloadCameraLevel()
             updateIsStreamDeckDeviceDriverInstalled()
             startStreamIfAutoGoLive()
+            if resumesSoccerStream {
+                startStream()
+            }
         }
     }
 
