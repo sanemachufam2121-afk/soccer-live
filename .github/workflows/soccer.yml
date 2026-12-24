@@ -15,7 +15,7 @@ concurrency:
 jobs:
   app-tests:
     if: ${{ !contains(github.event.head_commit.message, '[core]') }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +49,7 @@ jobs:
 
   build-ipa:
     if: ${{ !contains(github.event.head_commit.message, '[core]') }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
