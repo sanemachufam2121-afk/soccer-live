@@ -24,6 +24,8 @@ jobs:
           app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$app"
           xcodebuild -version
+      - name: Prepare packages for this Xcode
+        run: bash .github/soccer-core/prepare-packages.sh
       - name: Test on Mac Catalyst
         run: |
           set -o pipefail
@@ -52,6 +54,8 @@ jobs:
           app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$app"
           xcodebuild -version
+      - name: Prepare packages for this Xcode
+        run: bash .github/soccer-core/prepare-packages.sh
       - name: Build without signing
         run: |
           set -o pipefail
