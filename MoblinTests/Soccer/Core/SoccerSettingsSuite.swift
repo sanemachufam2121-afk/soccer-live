@@ -22,13 +22,26 @@ struct SoccerSettingsSuite {
         (Int64(128_000_000_000), StorageStatus.ok),
     ])
     func storageStatusForOneHour(freeBytes: Int64, status: StorageStatus) {
-        #expect(storageStatus(freeBytes: freeBytes, matchMinutes: 60) == status)
+        #expect(storageStatus(freeBytes: freeBytes, matchMinutes: 60, quality: .uhd60) == status)
+    }
+
+    @Test
+    func lowerQualityNeedsLessStorage() {
+        #expect(storageStatus(freeBytes: 20_000_000_000, matchMinutes: 60, quality: .uhd30) == .ok)
+        #expect(storageStatus(freeBytes: 1_999_999_999, matchMinutes: 60, quality: .hd30) == .stopRecording)
     }
 
     @Test
     func recordableHoursNeverGoesBelowZero() {
-        #expect(Int(recordableHours(freeBytes: 128_000_000_000)) == 5)
-        #expect(recordableHours(freeBytes: 1_000_000_000) == 0)
+        #expect(Int(recordableHours(freeBytes: 128_000_000_000, quality: .uhd60)) == 5)
+        #expect(recordableHours(freeBytes: 1_000_000_000, quality: .uhd60) == 0)
+    }
+
+    @Test
+    func qualityIsLoweredOneStepAtATime() {
+        #expect(SoccerQuality.uhd60.lower == .uhd30)
+        #expect(SoccerQuality.uhd30.lower == .hd30)
+        #expect(SoccerQuality.hd30.lower == nil)
     }
 
     @Test
