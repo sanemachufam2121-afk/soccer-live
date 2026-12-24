@@ -94,7 +94,6 @@ Config.xcconfig
 # Make macOS happy
 .DS_Store
 __MACOSX
-Config/User.xcconfig
 
 # Node.js
 node_modules/

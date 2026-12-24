@@ -1,0 +1,114 @@
+name: soccer
+
+on:
+  push:
+    branches: [soccer]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soccer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select the newest Xcode
+        run: |
+          app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+          swift --version
+      - name: Test Moblin/Soccer/Core
+        run: |
+          if [ ! -d Moblin/Soccer/Core ] || [ ! -d MoblinTests/Soccer/Core ]; then
+            echo "No core code yet"
+            exit 0
+          fi
+          pkg="$RUNNER_TEMP/core"
+          mkdir -p "$pkg/Sources/Moblin" "$pkg/Tests/MoblinTests"
+          cp -R Moblin/Soccer/Core/. "$pkg/Sources/Moblin/"
+          cp -R MoblinTests/Soccer/Core/. "$pkg/Tests/MoblinTests/"
+          cat > "$pkg/Package.swift" <<'EOF'
+          // swift-tools-version: 6.0
+          import PackageDescription
+
+          let package = Package(
+              name: "SoccerCore",
+              platforms: [.macOS(.v14)],
+              targets: [
+                  .target(name: "Moblin"),
+                  .testTarget(name: "MoblinTests", dependencies: ["Moblin"]),
+              ]
+          )
+          EOF
+          swift test --package-path "$pkg"
+
+  app-tests:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select the newest Xcode
+        run: |
+          app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+      - name: Test on an iPhone simulator
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available | grep 'iPhone' | grep -oE '[0-9A-F-]{36}' | tail -1)
+          if [ -z "$id" ]; then
+            echo "No iPhone simulator found"
+            exit 1
+          fi
+          xcodebuild test -project Moblin.xcodeproj -scheme Moblin \
+            -only-testing:MoblinTests \
+            -destination "platform=iOS Simulator,id=$id" \
+            -derivedDataPath build \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/tests.log" | tail -200
+      - name: Keep the test log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-log
+          path: ${{ runner.temp }}/tests.log
+          retention-days: 7
+
+  build-ipa:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select the newest Xcode
+        run: |
+          app=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild build -project Moblin.xcodeproj -scheme Moblin -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | tail -200
+      - name: Package the app
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Moblin.app Payload/
+          rm -rf Payload/Moblin.app/PlugIns Payload/Moblin.app/Watch
+          zip -qry SoccerLive.ipa Payload
+          ls -lh SoccerLive.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SoccerLive
+          path: SoccerLive.ipa
+          retention-days: 14
+          if-no-files-found: error
