@@ -87,9 +87,17 @@ struct YouTubeSlotServiceSuite {
     }
 
     @Test
-    func finishCompletesBroadcast() async throws {
-        try await YouTubeSlotService(api: api).finish(slot)
+    func finishCompletesUsedBroadcast() async throws {
+        var used = slot
+        used.wasUsed = true
+        try await YouTubeSlotService(api: api).finish(used)
         #expect(api.calls == ["complete b1"])
+    }
+
+    @Test
+    func finishDeletesBroadcastThatNeverWentLive() async throws {
+        try await YouTubeSlotService(api: api).finish(slot)
+        #expect(api.calls == ["delete b1"])
     }
 
     @Test
