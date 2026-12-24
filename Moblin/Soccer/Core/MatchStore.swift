@@ -5,6 +5,7 @@ final class MatchStore {
     private struct Contents: Codable {
         var matches: [SoccerMatch] = []
         var activeId: UUID?
+        var slot: YouTubeSlot?
     }
 
     private let file: JsonFile<Contents>
@@ -16,6 +17,10 @@ final class MatchStore {
 
     var activeMatch: SoccerMatch? {
         contents.matches.first { $0.id == contents.activeId }
+    }
+
+    var slot: YouTubeSlot? {
+        contents.slot
     }
 
     init(directory: URL) {
@@ -36,6 +41,11 @@ final class MatchStore {
 
     func finishActive() {
         contents.activeId = nil
+        file.save(contents)
+    }
+
+    func saveSlot(_ slot: YouTubeSlot?) {
+        contents.slot = slot
         file.save(contents)
     }
 }
