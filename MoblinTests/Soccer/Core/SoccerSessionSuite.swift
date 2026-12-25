@@ -139,6 +139,15 @@ struct SoccerSessionSuite {
         #expect(session.match?.homeColor == .green && session.match?.awayColor == .white)
     }
 
+    @Test(arguments: [(false, SoccerSide.right), (true, SoccerSide.left)])
+    func secondHalfSwapsSidesOnlyWhenAsked(swapsSides: Bool, side: SoccerSide) {
+        session.start(homeName: "A", awayName: "B", homeSide: .right, halfMinutes: 30)
+        #expect(session.match?.homeSide == .right)
+        session.beginSecondHalf(swapsSides: swapsSides)
+        #expect(session.match?.homeSide == side)
+        #expect(session.match?.period == .second)
+    }
+
     @Test
     func clockStartsWithTheRecording() {
         session.recordingStarted()

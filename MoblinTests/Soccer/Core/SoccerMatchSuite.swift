@@ -38,16 +38,18 @@ struct SoccerMatchSuite {
     }
 
     @Test
-    func chosenColorsSurviveEncoding() throws {
+    func chosenColorsAndSideSurviveEncoding() throws {
         let match = SoccerMatch(id: UUID(),
                                 homeName: "A",
                                 awayName: "B",
                                 homeColor: .yellow,
                                 awayColor: .black,
+                                homeSide: .right,
                                 halfMinutes: 30,
                                 createdAt: t0)
         let restored = try JSONDecoder().decode(SoccerMatch.self, from: JSONEncoder().encode(match))
         #expect(restored.homeColor == .yellow && restored.awayColor == .black)
+        #expect(restored.homeSide == .right)
     }
 
     @Test
@@ -59,6 +61,7 @@ struct SoccerMatchSuite {
         let match = try JSONDecoder().decode(SoccerMatch.self, from: Data(json.utf8))
         #expect(match.homeName == "A" && match.period == .second)
         #expect(match.homeColor == .blue && match.awayColor == .red)
+        #expect(match.homeSide == .left)
     }
 
     @Test

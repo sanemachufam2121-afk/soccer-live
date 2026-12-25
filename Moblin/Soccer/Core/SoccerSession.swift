@@ -44,6 +44,7 @@ final class SoccerSession: ObservableObject {
                awayName: String,
                homeColor: SoccerTeamColor = .blue,
                awayColor: SoccerTeamColor = .red,
+               homeSide: SoccerSide = .left,
                halfMinutes: Int)
     {
         setMatch(SoccerMatch(id: UUID(),
@@ -51,6 +52,7 @@ final class SoccerSession: ObservableObject {
                              awayName: awayName,
                              homeColor: homeColor,
                              awayColor: awayColor,
+                             homeSide: homeSide,
                              halfMinutes: halfMinutes,
                              createdAt: date()))
     }
@@ -117,11 +119,11 @@ final class SoccerSession: ObservableObject {
         setMatch(match)
     }
 
-    func beginSecondHalf() {
+    func beginSecondHalf(swapsSides: Bool = false) {
         guard var match else {
             return
         }
-        match.beginSecondHalf()
+        match.beginSecondHalf(swapsSides: swapsSides)
         setMatch(match)
     }
 

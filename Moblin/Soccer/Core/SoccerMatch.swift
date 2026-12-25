@@ -5,6 +5,24 @@ enum SoccerTeam: String, Codable {
     case away
 }
 
+enum SoccerSide: String, Codable, CaseIterable {
+    case left
+    case right
+
+    var label: String {
+        switch self {
+        case .left:
+            "左"
+        case .right:
+            "右"
+        }
+    }
+
+    var opposite: SoccerSide {
+        self == .left ? .right : .left
+    }
+}
+
 enum MatchPeriod: String, Codable {
     case first
     case second
@@ -42,6 +60,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
          awayName: String,
          homeColor: SoccerTeamColor = .blue,
          awayColor: SoccerTeamColor = .red,
+         homeSide _: SoccerSide = .left,
          halfMinutes: Int,
          createdAt: Date)
     {
@@ -60,6 +79,10 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
 
     var awayColor: SoccerTeamColor {
         chosenAwayColor ?? .red
+    }
+
+    var homeSide: SoccerSide {
+        .left
     }
 
     var homeScore: Int {
@@ -94,7 +117,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
         clockStartedAt = nil
     }
 
-    mutating func beginSecondHalf() {
+    mutating func beginSecondHalf(swapsSides _: Bool = false) {
         period = .second
         elapsedBeforeStart = TimeInterval(halfMinutes * 60)
         clockStartedAt = nil
