@@ -153,7 +153,8 @@ struct RecordedClipSuite {
             try? FileManager.default.removeItem(at: directory)
         }
         let recording = directory.appendingPathComponent("recording.mp4")
-        ClipTester(directory: directory) { _, _ in }.record(seconds: 6, urlSetAfterStart: recording)
+        let tester = ClipTester(directory: directory) { _, _ in }
+        tester.record(seconds: 6, urlSetAfterStart: recording)
         #expect(try Data(contentsOf: recording).count > 0)
     }
 }

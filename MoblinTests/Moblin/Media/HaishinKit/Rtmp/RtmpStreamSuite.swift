@@ -588,11 +588,11 @@ private final class ClientMessageReader {
     func next(server: RtmpServerMock) async -> (RtmpMessage, Data) {
         while messages.isEmpty {
             let data = await server.receive(count: 1)
-            raw += data
+            self.raw += data
             buffer += data
             buffer = reader.read(data: buffer) { message in
-                messages.append((message, raw))
-                raw = Data()
+                messages.append((message, self.raw))
+                self.raw = Data()
             }
         }
         let (message, raw) = messages.removeFirst()
