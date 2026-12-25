@@ -102,6 +102,8 @@ final class SoccerSession: ObservableObject {
         setMatch(match)
     }
 
+    func recordingStarted() {}
+
     func beginSecondHalf() {
         guard var match else {
             return

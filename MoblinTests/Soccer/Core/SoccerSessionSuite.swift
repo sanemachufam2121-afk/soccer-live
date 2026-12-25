@@ -134,6 +134,32 @@ struct SoccerSessionSuite {
     }
 
     @Test
+    func clockStartsWithTheRecording() {
+        session.recordingStarted()
+        #expect(session.match?.isClockRunning == true)
+        fixture.now += 65
+        #expect(session.match?.clockText(at: fixture.now) == "1:05")
+    }
+
+    @Test
+    func recordingAgainKeepsARunningClock() {
+        session.recordingStarted()
+        fixture.now += 65
+        session.recordingStarted()
+        fixture.now += 5
+        #expect(session.match?.isClockRunning == true)
+        #expect(session.match?.clockText(at: fixture.now) == "1:10")
+    }
+
+    @Test
+    func recordingInTheSecondHalfStartsTheClockAtTheHalfLength() {
+        session.beginSecondHalf()
+        session.recordingStarted()
+        fixture.now += 65
+        #expect(session.match?.clockText(at: fixture.now) == "31:05")
+    }
+
+    @Test
     func everyChangeIsReportedAndSaved() {
         var reported: [Int] = []
         session.onMatchChanged = { reported.append($0.homeScore) }
