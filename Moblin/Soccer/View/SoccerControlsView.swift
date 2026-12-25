@@ -185,7 +185,7 @@ struct SoccerControlsView: View {
     }
 
     private func homeButtons(_ match: SoccerMatch) -> some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .bottom, spacing: 14) {
             if match.homeSide == .left {
                 goalButton(match, .home)
                 nicePlayButton()
@@ -199,16 +199,22 @@ struct SoccerControlsView: View {
     private func goalButton(_ match: SoccerMatch, _ team: SoccerTeam) -> some View {
         let color = team == .home ? match.homeColor : match.awayColor
         let name = team == .home ? match.homeName : match.awayName
-        return roundButton(color.color, "\(name) ゴール") {
-            session.goal(team)
-        } content: {
-            VStack(spacing: 0) {
+        return VStack(spacing: 4) {
+            Text(name)
+                .font(.caption.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .foregroundStyle(color.needsDarkText ? .black : .white)
+                .background(Capsule().fill(color.color.opacity(0.92)))
+                .frame(maxWidth: 110)
+            roundButton(color.color, "\(name) ゴール") {
+                session.goal(team)
+            } content: {
                 Text("⚽")
-                    .font(.system(size: 32))
-                Text("ゴール")
-                    .font(.footnote.bold())
+                    .font(.system(size: 56))
             }
-            .foregroundStyle(color.needsDarkText ? .black : .white)
         }
     }
 
