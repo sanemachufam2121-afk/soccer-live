@@ -24,35 +24,38 @@ struct SoccerScoreboardView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                team(name: generic.home, color: scoreboard.primaryBackgroundColor)
+                edge(scoreboard.primaryBackgroundColor)
+                name(generic.home)
                 score()
-                team(name: generic.away, color: scoreboard.secondaryBackgroundColor)
+                name(generic.away)
+                edge(scoreboard.secondaryBackgroundColor)
             }
             .clipShape(RoundedRectangle(cornerRadius: 5 * scale))
             .overlay {
                 RoundedRectangle(cornerRadius: 5 * scale)
-                    .strokeBorder(.white.opacity(0.35), lineWidth: scale)
+                    .strokeBorder(.black.opacity(0.25), lineWidth: scale)
             }
             clock()
         }
         .lineLimit(1)
     }
 
-    private func team(name: String, color: RgbColor) -> some View {
-        let isLight = needsDarkTextOn(red: color.red, green: color.green, blue: color.blue)
-        return Text(name)
+    private func edge(_ color: RgbColor) -> some View {
+        Rectangle()
+            .fill(color.color())
+            .frame(width: 14 * scale, height: 48 * scale)
+            .border(.black.opacity(0.15), width: scale)
+    }
+
+    private func name(_ name: String) -> some View {
+        Text(name)
             .font(.system(size: 24 * scale, weight: .bold))
             .minimumScaleFactor(0.4)
             .truncationMode(.tail)
-            .foregroundStyle(isLight ? .black : .white)
+            .foregroundStyle(panelColor)
             .padding(.horizontal, 10 * scale)
-            .frame(width: 164 * scale, height: 48 * scale)
-            .background {
-                color.color()
-                LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.22)],
-                               startPoint: .top,
-                               endPoint: .bottom)
-            }
+            .frame(width: 154 * scale, height: 48 * scale)
+            .background(.white)
     }
 
     private func score() -> some View {

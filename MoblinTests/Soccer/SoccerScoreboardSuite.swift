@@ -65,6 +65,25 @@ struct SoccerScoreboardSuite {
     }
 
     @Test
+    func ownTeamOnTheRightIsShownOnTheRight() {
+        var match = SoccerMatch(id: UUID(),
+                                homeName: "A",
+                                awayName: "B",
+                                homeColor: .yellow,
+                                awayColor: .navy,
+                                homeSide: .right,
+                                halfMinutes: 30,
+                                createdAt: t0)
+        match.addGoal(.home, clipId: UUID())
+        let scoreboard = SettingsWidgetScoreboard()
+        copySoccerMatch(match, to: scoreboard, now: t0)
+        #expect(scoreboard.generic.home == "B" && scoreboard.generic.away == "A")
+        #expect(scoreboard.generic.score.home == 0 && scoreboard.generic.score.away == 1)
+        #expect(scoreboard.primaryBackgroundColor == SoccerTeamColor.navy.rgb)
+        #expect(scoreboard.secondaryBackgroundColor == SoccerTeamColor.yellow.rgb)
+    }
+
+    @Test
     func matchStreamUsesTheAgreedQuality() {
         let stream = SettingsStream(name: "Soccer")
         #expect(applySoccerQuality(.uhd60, to: stream))

@@ -16,15 +16,17 @@ struct SoccerControlsView: View {
         VStack(alignment: .trailing, spacing: 8) {
             status()
             Spacer()
-            HStack(spacing: 8) {
-                mainButton("⚽ 自チーム得点", session.match?.homeColor ?? .blue) {
-                    session.goal(.home)
-                }
-                mainButton("⚽ 相手得点", session.match?.awayColor ?? .red) {
-                    session.goal(.away)
-                }
-                mainButton("★ ナイスプレー", .orange) {
-                    session.nicePlay()
+            if let match = session.match {
+                HStack(alignment: .bottom) {
+                    if match.homeSide == .left {
+                        homeButtons(match)
+                        Spacer()
+                        goalButton(match, .away)
+                    } else {
+                        goalButton(match, .away)
+                        Spacer()
+                        homeButtons(match)
+                    }
                 }
             }
             ViewThatFits(in: .horizontal) {
@@ -52,6 +54,9 @@ struct SoccerControlsView: View {
         {
             Button("後半にする") {
                 session.beginSecondHalf()
+            }
+            Button("後半にして、左右も入れ替える") {
+                session.beginSecondHalf(swapsSides: true)
             }
         }
         .confirmationDialog("画質を\(soccer.quality.lower?.label ?? "")に下げますか？録画と配信が数秒だけ途切れます",
@@ -179,24 +184,60 @@ struct SoccerControlsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    private func mainButton(_ title: String,
-                            _ color: SoccerTeamColor,
-                            action: @escaping () -> Void) -> some View
+    private func homeButtons(_ match: SoccerMatch) -> some View {
+        HStack(spacing: 14) {
+            if match.homeSide == .left {
+                goalButton(match, .home)
+                nicePlayButton()
+            } else {
+                nicePlayButton()
+                goalButton(match, .home)
+            }
+        }
+    }
+
+    private func goalButton(_ match: SoccerMatch, _ team: SoccerTeam) -> some View {
+        let color = team == .home ? match.homeColor : match.awayColor
+        let name = team == .home ? match.homeName : match.awayName
+        return roundButton(color.color, "\(name) ゴール") {
+            session.goal(team)
+        } content: {
+            VStack(spacing: 0) {
+                Text("⚽")
+                    .font(.system(size: 32))
+                Text("ゴール")
+                    .font(.footnote.bold())
+            }
+            .foregroundStyle(color.needsDarkText ? .black : .white)
+        }
+    }
+
+    private func nicePlayButton() -> some View {
+        roundButton(.yellow, "ナイスプレー") {
+            session.nicePlay()
+        } content: {
+            Image(systemName: "hand.thumbsup.fill")
+                .font(.system(size: 36, weight: .bold))
+                .foregroundStyle(.black)
+        }
+    }
+
+    private func roundButton(_ color: Color,
+                             _ label: String,
+                             action: @escaping () -> Void,
+                             @ViewBuilder content: () -> some View) -> some View
     {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             action()
         } label: {
-            Text(title)
-                .font(.title3.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(color.color.opacity(0.85))
-                .foregroundStyle(color.needsDarkText ? .black : .white)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+            content()
+                .frame(width: 84, height: 84)
+                .background(Circle().fill(color.opacity(0.92)))
+                .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 2))
+                .contentShape(Circle())
         }
+        .accessibilityLabel(label)
     }
 
     private func smallButton(_ title: String,

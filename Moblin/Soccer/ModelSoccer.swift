@@ -29,19 +29,20 @@ func ensureSoccerScoreboard(database: Database, scene: SettingsScene) -> Setting
 func copySoccerMatch(_ match: SoccerMatch, to scoreboard: SettingsWidgetScoreboard, now: Date) {
     let generic = scoreboard.generic
     let seconds = match.elapsedSeconds(at: now)
-    generic.home = match.homeName
-    generic.away = match.awayName
+    let isHomeOnTheLeft = match.homeSide == .left
+    generic.home = isHomeOnTheLeft ? match.homeName : match.awayName
+    generic.away = isHomeOnTheLeft ? match.awayName : match.homeName
     generic.title = match.period.label
-    generic.score.home = match.homeScore
-    generic.score.away = match.awayScore
+    generic.score.home = isHomeOnTheLeft ? match.homeScore : match.awayScore
+    generic.score.away = isHomeOnTheLeft ? match.awayScore : match.homeScore
     generic.clock.isStopped = true
     generic.clock.minutes = seconds / 60
     generic.clock.seconds = seconds % 60
-    let homeColor = match.homeColor.rgb
-    let awayColor = match.awayColor.rgb
-    if scoreboard.primaryBackgroundColor != homeColor || scoreboard.secondaryBackgroundColor != awayColor {
-        scoreboard.primaryBackgroundColor = homeColor
-        scoreboard.secondaryBackgroundColor = awayColor
+    let leftColor = (isHomeOnTheLeft ? match.homeColor : match.awayColor).rgb
+    let rightColor = (isHomeOnTheLeft ? match.awayColor : match.homeColor).rgb
+    if scoreboard.primaryBackgroundColor != leftColor || scoreboard.secondaryBackgroundColor != rightColor {
+        scoreboard.primaryBackgroundColor = leftColor
+        scoreboard.secondaryBackgroundColor = rightColor
         scoreboard.loadColors()
     }
 }
@@ -84,6 +85,7 @@ extension Model {
                           awayName: String,
                           homeColor: SoccerTeamColor,
                           awayColor: SoccerTeamColor,
+                          homeSide: SoccerSide,
                           halfMinutes: Int)
     {
         prepareSoccerCamera()
@@ -91,6 +93,7 @@ extension Model {
                              awayName: awayName,
                              homeColor: homeColor,
                              awayColor: awayColor,
+                             homeSide: homeSide,
                              halfMinutes: halfMinutes)
         soccerMatchChanged()
     }

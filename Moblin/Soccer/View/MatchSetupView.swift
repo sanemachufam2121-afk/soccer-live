@@ -8,6 +8,7 @@ struct MatchSetupView: View {
     @AppStorage("soccerAwayName") private var awayName = ""
     @AppStorage("soccerHomeColor") private var homeColor = SoccerTeamColor.blue
     @AppStorage("soccerAwayColor") private var awayColor = SoccerTeamColor.red
+    @AppStorage("soccerHomeSide") private var homeSide = SoccerSide.left
     @AppStorage("soccerHalfMinutes") private var halfMinutes = 30
     @State private var showsClips = false
 
@@ -29,6 +30,7 @@ struct MatchSetupView: View {
                                                awayName: awayName,
                                                homeColor: homeColor,
                                                awayColor: awayColor,
+                                               homeSide: homeSide,
                                                halfMinutes: halfMinutes)
                         awayName = ""
                     } label: {
@@ -70,6 +72,11 @@ struct MatchSetupView: View {
         Section {
             team("自チーム", name: $homeName, color: $homeColor)
             team("相手チーム", name: $awayName, color: $awayColor)
+            Picker("自チームの側", selection: $homeSide) {
+                ForEach(SoccerSide.allCases, id: \.self) {
+                    Text($0.label)
+                }
+            }
             Picker("前後半", selection: $halfMinutes) {
                 ForEach(Array(stride(from: 10, through: 45, by: 5)), id: \.self) {
                     Text("\($0)分ハーフ")

@@ -48,6 +48,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     let awayName: String
     private let chosenHomeColor: SoccerTeamColor?
     private let chosenAwayColor: SoccerTeamColor?
+    private var currentHomeSide: SoccerSide?
     let halfMinutes: Int
     let createdAt: Date
     private(set) var period: MatchPeriod = .first
@@ -60,7 +61,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
          awayName: String,
          homeColor: SoccerTeamColor = .blue,
          awayColor: SoccerTeamColor = .red,
-         homeSide _: SoccerSide = .left,
+         homeSide: SoccerSide = .left,
          halfMinutes: Int,
          createdAt: Date)
     {
@@ -69,6 +70,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
         self.awayName = Self.cleanName(awayName, fallback: "相手チーム")
         chosenHomeColor = homeColor
         chosenAwayColor = awayColor
+        currentHomeSide = homeSide
         self.halfMinutes = halfMinutes
         self.createdAt = createdAt
     }
@@ -82,7 +84,7 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     }
 
     var homeSide: SoccerSide {
-        .left
+        currentHomeSide ?? .left
     }
 
     var homeScore: Int {
@@ -117,7 +119,10 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
         clockStartedAt = nil
     }
 
-    mutating func beginSecondHalf(swapsSides _: Bool = false) {
+    mutating func beginSecondHalf(swapsSides: Bool = false) {
+        if swapsSides {
+            currentHomeSide = homeSide.opposite
+        }
         period = .second
         elapsedBeforeStart = TimeInterval(halfMinutes * 60)
         clockStartedAt = nil
