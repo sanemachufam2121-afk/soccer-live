@@ -68,7 +68,8 @@ private struct ApplicationPickerView: View {
     var body: some View {
         Picker(
             "Application",
-            selection: Binding(get: { screenCapture.bundleIdentifier }, set: { setBundleIdentifier(bundleIdentifier: $0) })
+            selection: Binding(get: { screenCapture.bundleIdentifier },
+                               set: { setBundleIdentifier(bundleIdentifier: $0) })
         ) {
             Text("-- None --")
                 .tag("")
@@ -110,7 +111,10 @@ private struct WindowPickerView: View {
     }
 
     var body: some View {
-        Picker("Window", selection: Binding(get: { screenCapture.windowId }, set: { setWindowId(windowId: $0) })) {
+        Picker(
+            "Window",
+            selection: Binding(get: { screenCapture.windowId }, set: { setWindowId(windowId: $0) })
+        ) {
             Text("-- None --")
                 .tag(UInt32(0))
             ForEach(items(), id: \.id) {

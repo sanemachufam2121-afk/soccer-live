@@ -27,6 +27,7 @@ jobs:
       - name: Prepare packages for this Xcode
         run: bash .github/soccer-core/prepare-packages.sh
       - name: Test on Mac Catalyst
+        timeout-minutes: 45
         run: |
           set -o pipefail
           xcodebuild test -project Moblin.xcodeproj -scheme Moblin \
