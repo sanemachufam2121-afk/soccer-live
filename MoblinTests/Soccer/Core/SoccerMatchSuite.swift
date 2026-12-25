@@ -38,6 +38,36 @@ struct SoccerMatchSuite {
     }
 
     @Test
+    func chosenColorsSurviveEncoding() throws {
+        let match = SoccerMatch(id: UUID(),
+                                homeName: "A",
+                                awayName: "B",
+                                homeColor: .yellow,
+                                awayColor: .black,
+                                halfMinutes: 30,
+                                createdAt: t0)
+        let restored = try JSONDecoder().decode(SoccerMatch.self, from: JSONEncoder().encode(match))
+        #expect(restored.homeColor == .yellow && restored.awayColor == .black)
+    }
+
+    @Test
+    func matchSavedBeforeColorsCanStillBeRead() throws {
+        let json = """
+        {"id":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F","homeName":"A","awayName":"B","halfMinutes":30,
+        "createdAt":0,"period":"second","goals":[],"elapsedBeforeStart":1800}
+        """
+        let match = try JSONDecoder().decode(SoccerMatch.self, from: Data(json.utf8))
+        #expect(match.homeName == "A" && match.period == .second)
+        #expect(match.homeColor == .blue && match.awayColor == .red)
+    }
+
+    @Test
+    func lightColorsNeedDarkText() {
+        let light = SoccerTeamColor.allCases.filter(\.needsDarkText)
+        #expect(light == [.sky, .yellow, .orange, .pink, .white])
+    }
+
+    @Test
     func undoRemovesOnlyTheLastGoal() {
         var match = makeMatch()
         let clipId = UUID()

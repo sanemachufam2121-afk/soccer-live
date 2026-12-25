@@ -35,12 +35,27 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     private var elapsedBeforeStart: TimeInterval = 0
     private var clockStartedAt: Date?
 
-    init(id: UUID, homeName: String, awayName: String, halfMinutes: Int, createdAt: Date) {
+    init(id: UUID,
+         homeName: String,
+         awayName: String,
+         homeColor _: SoccerTeamColor = .blue,
+         awayColor _: SoccerTeamColor = .red,
+         halfMinutes: Int,
+         createdAt: Date)
+    {
         self.id = id
         self.homeName = Self.cleanName(homeName, fallback: "自チーム")
         self.awayName = Self.cleanName(awayName, fallback: "相手チーム")
         self.halfMinutes = halfMinutes
         self.createdAt = createdAt
+    }
+
+    var homeColor: SoccerTeamColor {
+        .blue
+    }
+
+    var awayColor: SoccerTeamColor {
+        .red
     }
 
     var homeScore: Int {

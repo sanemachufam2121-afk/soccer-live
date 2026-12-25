@@ -134,6 +134,12 @@ struct SoccerSessionSuite {
     }
 
     @Test
+    func matchStartsWithTheChosenColors() {
+        session.start(homeName: "A", awayName: "B", homeColor: .green, awayColor: .white, halfMinutes: 30)
+        #expect(session.match?.homeColor == .green && session.match?.awayColor == .white)
+    }
+
+    @Test
     func clockStartsWithTheRecording() {
         session.recordingStarted()
         #expect(session.match?.isClockRunning == true)

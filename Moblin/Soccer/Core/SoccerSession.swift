@@ -40,10 +40,17 @@ final class SoccerSession: ObservableObject {
         matches.activeMatch
     }
 
-    func start(homeName: String, awayName: String, halfMinutes: Int) {
+    func start(homeName: String,
+               awayName: String,
+               homeColor: SoccerTeamColor = .blue,
+               awayColor: SoccerTeamColor = .red,
+               halfMinutes: Int)
+    {
         setMatch(SoccerMatch(id: UUID(),
                              homeName: homeName,
                              awayName: awayName,
+                             homeColor: homeColor,
+                             awayColor: awayColor,
                              halfMinutes: halfMinutes,
                              createdAt: date()))
     }
