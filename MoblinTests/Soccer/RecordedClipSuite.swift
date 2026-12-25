@@ -123,7 +123,8 @@ struct RecordedClipSuite {
         tester.clips.request(id: id, pressedAt: hostStart + 10)
         tester.record(seconds: 20)
         var iterator = results.makeAsyncIterator()
-        let trim = try #require(try #require(await iterator.next()))
+        let received = await iterator.next() ?? nil
+        let trim = try #require(received)
         let hostStartTime = try #require(tester.firstHostStartTime)
         #expect(abs(hostStartTime - hostStart) < 0.1)
         #expect(abs(trim.end - trim.start - 14) < 0.1)

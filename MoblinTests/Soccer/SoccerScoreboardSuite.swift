@@ -21,7 +21,9 @@ private func renderedSize(home: String) -> CGSize? {
 struct SoccerScoreboardSuite {
     @Test(arguments: [String(repeating: "蹴", count: 30), String(repeating: "⚽️", count: 20)])
     func longNamesKeepTheSameSize(name: String) throws {
-        #expect(try #require(renderedSize(home: name)) == #require(renderedSize(home: "A")))
+        let longNameSize = try #require(renderedSize(home: name))
+        let shortNameSize = try #require(renderedSize(home: "A"))
+        #expect(longNameSize == shortNameSize)
     }
 
     @Test
