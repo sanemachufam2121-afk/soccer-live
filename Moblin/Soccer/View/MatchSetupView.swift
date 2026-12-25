@@ -6,6 +6,8 @@ struct MatchSetupView: View {
     @ObservedObject var stream: SettingsStream
     @AppStorage("soccerHomeName") private var homeName = ""
     @AppStorage("soccerAwayName") private var awayName = ""
+    @AppStorage("soccerHomeColor") private var homeColor = SoccerTeamColor.blue
+    @AppStorage("soccerAwayColor") private var awayColor = SoccerTeamColor.red
     @AppStorage("soccerHalfMinutes") private var halfMinutes = 30
     @State private var showsClips = false
 
@@ -25,6 +27,8 @@ struct MatchSetupView: View {
                     Button {
                         model.startSoccerMatch(homeName: homeName,
                                                awayName: awayName,
+                                               homeColor: homeColor,
+                                               awayColor: awayColor,
                                                halfMinutes: halfMinutes)
                         awayName = ""
                     } label: {
@@ -64,8 +68,8 @@ struct MatchSetupView: View {
 
     private func matchSection() -> some View {
         Section {
-            TextField("自チーム", text: $homeName)
-            TextField("相手チーム", text: $awayName)
+            team("自チーム", name: $homeName, color: $homeColor)
+            team("相手チーム", name: $awayName, color: $awayColor)
             Picker("前後半", selection: $halfMinutes) {
                 ForEach(Array(stride(from: 10, through: 45, by: 5)), id: \.self) {
                     Text("\($0)分ハーフ")
@@ -77,6 +81,52 @@ struct MatchSetupView: View {
                 }
             }
         }
+    }
+
+    private func team(_ title: String, name: Binding<String>, color: Binding<SoccerTeamColor>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(color.wrappedValue.color)
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(.gray.opacity(0.6)))
+                    .frame(width: 10, height: 28)
+                TextField(title, text: name)
+            }
+            Text("\(title)の色: \(color.wrappedValue.label)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40))], spacing: 8) {
+                ForEach(SoccerTeamColor.allCases, id: \.self) { choice in
+                    colorButton(choice, isChosen: choice == color.wrappedValue) {
+                        color.wrappedValue = choice
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func colorButton(_ choice: SoccerTeamColor,
+                             isChosen: Bool,
+                             action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            Circle()
+                .fill(choice.color)
+                .overlay(Circle().stroke(.gray.opacity(0.6)))
+                .overlay {
+                    if isChosen {
+                        Image(systemName: "checkmark")
+                            .font(.body.bold())
+                            .foregroundStyle(choice.needsDarkText ? .black : .white)
+                    }
+                }
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(choice.label)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private func destinationSection() -> some View {

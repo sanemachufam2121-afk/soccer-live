@@ -70,7 +70,7 @@ final class ScoreboardEffect: VideoEffect, @unchecked Sendable {
         let scale = toPixels(sceneWidget.layout.size, canvasSize.minimum()) / 200
         switch scoreboard.sport {
         case .generic:
-            updateGeneric(generic: scoreboard.generic, scale: scale)
+            updateGeneric(scoreboard: scoreboard, scale: scale)
         case .padel:
             updatePadel(textColor: scoreboard.textColorColor,
                         primaryBackgroundColor: scoreboard.primaryBackgroundColorColor,
@@ -115,8 +115,8 @@ final class ScoreboardEffect: VideoEffect, @unchecked Sendable {
     }
 
     @MainActor
-    private func updateGeneric(generic: SettingsWidgetGenericScoreboard, scale: Double) {
-        let content = SoccerScoreboardView(generic: generic, scale: scale)
+    private func updateGeneric(scoreboard: SettingsWidgetScoreboard, scale: Double) {
+        let content = SoccerScoreboardView(scoreboard: scoreboard, scale: scale)
         setScoreboardImage(image: ImageRenderer(content: content).cgImage)
     }
 

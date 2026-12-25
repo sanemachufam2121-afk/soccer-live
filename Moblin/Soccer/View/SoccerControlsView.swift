@@ -17,10 +17,10 @@ struct SoccerControlsView: View {
             status()
             Spacer()
             HStack(spacing: 8) {
-                mainButton("⚽ 自チーム得点", .blue) {
+                mainButton("⚽ 自チーム得点", session.match?.homeColor ?? .blue) {
                     session.goal(.home)
                 }
-                mainButton("⚽ 相手得点", .red) {
+                mainButton("⚽ 相手得点", session.match?.awayColor ?? .red) {
                     session.goal(.away)
                 }
                 mainButton("★ ナイスプレー", .orange) {
@@ -179,7 +179,10 @@ struct SoccerControlsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    private func mainButton(_ title: String, _ color: Color, action: @escaping () -> Void) -> some View {
+    private func mainButton(_ title: String,
+                            _ color: SoccerTeamColor,
+                            action: @escaping () -> Void) -> some View
+    {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             action()
@@ -190,8 +193,8 @@ struct SoccerControlsView: View {
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, minHeight: 64)
-                .background(color.opacity(0.8))
-                .foregroundStyle(.white)
+                .background(color.color.opacity(0.85))
+                .foregroundStyle(color.needsDarkText ? .black : .white)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
     }

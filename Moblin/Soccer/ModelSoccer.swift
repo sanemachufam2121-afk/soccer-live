@@ -26,7 +26,8 @@ func ensureSoccerScoreboard(database: Database, scene: SettingsScene) -> Setting
 }
 
 @MainActor
-func copySoccerMatch(_ match: SoccerMatch, to generic: SettingsWidgetGenericScoreboard, now: Date) {
+func copySoccerMatch(_ match: SoccerMatch, to scoreboard: SettingsWidgetScoreboard, now: Date) {
+    let generic = scoreboard.generic
     let seconds = match.elapsedSeconds(at: now)
     generic.home = match.homeName
     generic.away = match.awayName
@@ -36,6 +37,13 @@ func copySoccerMatch(_ match: SoccerMatch, to generic: SettingsWidgetGenericScor
     generic.clock.isStopped = true
     generic.clock.minutes = seconds / 60
     generic.clock.seconds = seconds % 60
+    let homeColor = match.homeColor.rgb
+    let awayColor = match.awayColor.rgb
+    if scoreboard.primaryBackgroundColor != homeColor || scoreboard.secondaryBackgroundColor != awayColor {
+        scoreboard.primaryBackgroundColor = homeColor
+        scoreboard.secondaryBackgroundColor = awayColor
+        scoreboard.loadColors()
+    }
 }
 
 @MainActor
@@ -72,9 +80,18 @@ extension Model {
         prepareSoccerStream()
     }
 
-    func startSoccerMatch(homeName: String, awayName: String, halfMinutes: Int) {
+    func startSoccerMatch(homeName: String,
+                          awayName: String,
+                          homeColor: SoccerTeamColor,
+                          awayColor: SoccerTeamColor,
+                          halfMinutes: Int)
+    {
         prepareSoccerCamera()
-        soccer.session.start(homeName: homeName, awayName: awayName, halfMinutes: halfMinutes)
+        soccer.session.start(homeName: homeName,
+                             awayName: awayName,
+                             homeColor: homeColor,
+                             awayColor: awayColor,
+                             halfMinutes: halfMinutes)
         soccerMatchChanged()
     }
 
@@ -128,7 +145,7 @@ extension Model {
         guard let widget = findWidget(name: soccerScoreboardName) else {
             return
         }
-        copySoccerMatch(match, to: widget.scoreboard.generic, now: now)
+        copySoccerMatch(match, to: widget.scoreboard, now: now)
         getScoreboardEffect(id: widget.id)?.update(
             scoreboard: widget.scoreboard,
             config: getModularScoreboardConfig(scoreboard: widget.scoreboard),

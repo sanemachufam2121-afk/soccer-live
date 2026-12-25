@@ -7,11 +7,12 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
 @MainActor
 private func renderedSize(home: String) -> CGSize? {
-    let generic = SettingsWidgetGenericScoreboard()
-    generic.home = home
-    generic.away = "B"
-    generic.title = "前半"
-    guard let image = ImageRenderer(content: SoccerScoreboardView(generic: generic, scale: 1)).cgImage else {
+    let scoreboard = SettingsWidgetScoreboard()
+    scoreboard.generic.home = home
+    scoreboard.generic.away = "B"
+    scoreboard.generic.title = "前半"
+    let view = SoccerScoreboardView(scoreboard: scoreboard, scale: 1)
+    guard let image = ImageRenderer(content: view).cgImage else {
         return nil
     }
     return CGSize(width: image.width, height: image.height)
@@ -40,18 +41,27 @@ struct SoccerScoreboardSuite {
 
     @Test
     func matchIsCopiedToTheScoreboard() {
-        var match = SoccerMatch(id: UUID(), homeName: "A", awayName: "B", halfMinutes: 30, createdAt: t0)
+        var match = SoccerMatch(id: UUID(),
+                                homeName: "A",
+                                awayName: "B",
+                                homeColor: .yellow,
+                                awayColor: .navy,
+                                halfMinutes: 30,
+                                createdAt: t0)
         match.addGoal(.home, clipId: UUID())
         match.addGoal(.home, clipId: UUID())
         match.addGoal(.away, clipId: UUID())
         match.beginSecondHalf()
         match.startClock(at: t0)
-        let generic = SettingsWidgetGenericScoreboard()
-        copySoccerMatch(match, to: generic, now: t0 + 754)
+        let scoreboard = SettingsWidgetScoreboard()
+        copySoccerMatch(match, to: scoreboard, now: t0 + 754)
+        let generic = scoreboard.generic
         #expect(generic.home == "A" && generic.away == "B" && generic.title == "後半")
         #expect(generic.score.home == 2 && generic.score.away == 1)
         #expect(generic.clock.format() == "42:34")
         #expect(generic.clock.isStopped)
+        #expect(scoreboard.primaryBackgroundColor == SoccerTeamColor.yellow.rgb)
+        #expect(scoreboard.secondaryBackgroundColor == SoccerTeamColor.navy.rgb)
     }
 
     @Test

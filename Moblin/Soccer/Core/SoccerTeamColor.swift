@@ -71,6 +71,11 @@ enum SoccerTeamColor: String, Codable, CaseIterable {
     }
 
     var needsDarkText: Bool {
-        false
+        let (red, green, blue) = components
+        return needsDarkTextOn(red: red, green: green, blue: blue)
     }
+}
+
+func needsDarkTextOn(red: Int, green: Int, blue: Int) -> Bool {
+    red * 299 + green * 587 + blue * 114 > 150_000
 }

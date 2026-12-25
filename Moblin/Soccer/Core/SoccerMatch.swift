@@ -28,6 +28,8 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     let id: UUID
     let homeName: String
     let awayName: String
+    private let chosenHomeColor: SoccerTeamColor?
+    private let chosenAwayColor: SoccerTeamColor?
     let halfMinutes: Int
     let createdAt: Date
     private(set) var period: MatchPeriod = .first
@@ -38,24 +40,26 @@ struct SoccerMatch: Codable, Equatable, Identifiable {
     init(id: UUID,
          homeName: String,
          awayName: String,
-         homeColor _: SoccerTeamColor = .blue,
-         awayColor _: SoccerTeamColor = .red,
+         homeColor: SoccerTeamColor = .blue,
+         awayColor: SoccerTeamColor = .red,
          halfMinutes: Int,
          createdAt: Date)
     {
         self.id = id
         self.homeName = Self.cleanName(homeName, fallback: "自チーム")
         self.awayName = Self.cleanName(awayName, fallback: "相手チーム")
+        chosenHomeColor = homeColor
+        chosenAwayColor = awayColor
         self.halfMinutes = halfMinutes
         self.createdAt = createdAt
     }
 
     var homeColor: SoccerTeamColor {
-        .blue
+        chosenHomeColor ?? .blue
     }
 
     var awayColor: SoccerTeamColor {
-        .red
+        chosenAwayColor ?? .red
     }
 
     var homeScore: Int {
