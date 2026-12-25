@@ -102,7 +102,13 @@ final class SoccerSession: ObservableObject {
         setMatch(match)
     }
 
-    func recordingStarted() {}
+    func recordingStarted() {
+        guard var match, !match.isClockRunning else {
+            return
+        }
+        match.startClock(at: date())
+        setMatch(match)
+    }
 
     func beginSecondHalf() {
         guard var match else {

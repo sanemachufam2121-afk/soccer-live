@@ -150,6 +150,9 @@ struct SoccerControlsView: View {
                 confirmsStopRecording = true
             } else {
                 model.startRecording()
+                if model.isRecording {
+                    session.recordingStarted()
+                }
             }
         }
         if soccer.canGoLive {
