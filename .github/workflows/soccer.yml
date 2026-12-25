@@ -16,6 +16,26 @@ jobs:
   app-tests:
     if: ${{ !contains(github.event.head_commit.message, '[core]') }}
     runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: soccer
+            tests: >-
+              -only-testing:MoblinTests/ClipQueueSuite
+              -only-testing:MoblinTests/ClipRecorderSuite
+              -only-testing:MoblinTests/ClipStoreSuite
+              -only-testing:MoblinTests/MatchStoreSuite
+              -only-testing:MoblinTests/RecordedClipSuite
+              -only-testing:MoblinTests/RecorderWatchSuite
+              -only-testing:MoblinTests/SlotStorageSuite
+              -only-testing:MoblinTests/SoccerMatchSuite
+              -only-testing:MoblinTests/SoccerScoreboardSuite
+              -only-testing:MoblinTests/SoccerSessionSuite
+              -only-testing:MoblinTests/SoccerSettingsSuite
+              -only-testing:MoblinTests/YouTubeSlotServiceSuite
+          - part: everything
+            tests: -only-testing:MoblinTests
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -31,16 +51,18 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project Moblin.xcodeproj -scheme Moblin \
-            -only-testing:MoblinTests \
+            ${{ matrix.tests }} \
             -destination 'platform=macOS,variant=Mac Catalyst' \
             -derivedDataPath build \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/tests.log" | tail -200
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= 2>&1 \
+            | tee "$RUNNER_TEMP/tests.log" \
+            | grep --line-buffered -E '✔|✘|◇ (Suite|Test run)|error:|Could not launch|encountered an error|\*\* TEST'
       - name: Keep the test log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-log
+          name: test-log-${{ matrix.part }}
           path: ${{ runner.temp }}/tests.log
           retention-days: 7
 
