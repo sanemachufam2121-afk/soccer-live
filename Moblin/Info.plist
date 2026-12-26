@@ -34,6 +34,17 @@
 	<array>
 		<string>elgato-device-driver</string>
 	</array>
+	<key>SoccerLiveSpareEntries</key>
+	<array>
+		<string>SoccerLive spare entry 1</string>
+		<string>SoccerLive spare entry 2</string>
+		<string>SoccerLive spare entry 3</string>
+		<string>SoccerLive spare entry 4</string>
+		<string>SoccerLive spare entry 5</string>
+		<string>SoccerLive spare entry 6</string>
+		<string>SoccerLive spare entry 7</string>
+		<string>SoccerLive spare entry 8</string>
+	</array>
 	<key>MoblinCloudApiUrl</key>
 	<string>$(MOBLIN_CLOUD_API_URL)</string>
 	<key>MoblinWebsiteApiUrl</key>
